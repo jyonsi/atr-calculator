@@ -1,0 +1,1672 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ATR计算器" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0B1120" />
+  <title>ATR 止损止盈计算器 v2</title>
+  <style>
+    :root {
+      --bg-main: #0B1120;
+      --bg-card: #131C31;
+      --bg-card-alt: #182338;
+      --bg-input: #0F172A;
+      --bg-btn: #1E293B;
+      --bg-btn-active: #2A3A54;
+      --border: #263449;
+      --text-main: #F1F5F9;
+      --text-sub: #94A3B8;
+      --text-dim: #64748B;
+      --green: #10B981;
+      --green-bg: #064E3B;
+      --green-soft: #0B2E26;
+      --red: #EF4444;
+      --red-bg: #7F1D1D;
+      --red-soft: #2F1519;
+      --blue: #38BDF8;
+      --blue-bg: #0C4A6E;
+      --blue-soft: #0D2438;
+      --amber: #F59E0B;
+      --amber-bg: #78350F;
+      --amber-soft: #2D2111;
+      --radius: 12px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg-main);
+      color: var(--text-main);
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.45;
+      min-height: 100%;
+    }
+
+    body {
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: calc(28px + env(safe-area-inset-bottom));
+    }
+
+    .app {
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 12px 12px 24px;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .header-title {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+    .header-sub {
+      font-size: 11px;
+      color: var(--text-sub);
+      margin-top: 2px;
+    }
+    .header-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .btn-sm {
+      border: none;
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--bg-btn);
+      color: var(--text-sub);
+      font-family: var(--sans);
+    }
+    .btn-sm:active { opacity: 0.8; }
+    .btn-sm.primary {
+      background: var(--blue-bg);
+      color: var(--blue);
+    }
+
+    /* Card */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .card-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+    .card-hint {
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+
+    /* Direction Switch */
+    .dir-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .dir-btn {
+      border: none;
+      border-radius: 9px;
+      padding: 10px 8px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      background: var(--bg-btn);
+      color: var(--text-sub);
+      font-family: var(--sans);
+    }
+    .dir-btn.active-long {
+      background: var(--green);
+      color: #022C22;
+    }
+    .dir-btn.active-short {
+      background: var(--red);
+      color: #FFFFFF;
+    }
+
+    /* Inputs */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .field {
+      margin-bottom: 8px;
+    }
+    .field:last-child {
+      margin-bottom: 0;
+    }
+    .field-label {
+      display: block;
+      font-size: 11px;
+      color: var(--text-sub);
+      margin-bottom: 4px;
+    }
+    .num-input {
+      width: 100%;
+      background: var(--bg-input);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 10px;
+      font-family: var(--mono);
+      font-size: 15px;
+      font-weight: 700;
+      outline: none;
+      -webkit-appearance: none;
+    }
+    .num-input:focus {
+      border-color: var(--blue);
+    }
+    .num-input:disabled {
+      background: var(--bg-btn);
+      color: var(--text-dim);
+    }
+
+    /* Quick Pills */
+    .pills {
+      display: flex;
+      gap: 5px;
+      margin-top: 5px;
+      flex-wrap: wrap;
+    }
+    .pill {
+      flex: 1;
+      min-width: 42px;
+      border: none;
+      border-radius: 6px;
+      padding: 6px 4px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--bg-btn);
+      color: var(--text-sub);
+      cursor: pointer;
+      font-family: var(--sans);
+      text-align: center;
+    }
+    .pill.active {
+      background: var(--blue);
+      color: #082F49;
+    }
+
+    .prec-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 8px;
+      gap: 8px;
+    }
+    .prec-pills {
+      display: flex;
+      gap: 4px;
+    }
+    .prec-pills .pill {
+      flex: none;
+      min-width: 34px;
+      padding: 4px 7px;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 4px;
+      margin-bottom: 10px;
+      position: sticky;
+      top: 6px;
+      z-index: 20;
+    }
+    .tab-btn {
+      border: none;
+      border-radius: 8px;
+      padding: 9px 4px;
+      font-size: 12px;
+      font-weight: 700;
+      background: transparent;
+      color: var(--text-sub);
+      cursor: pointer;
+      font-family: var(--sans);
+    }
+    .tab-btn.active {
+      background: var(--blue);
+      color: #082F49;
+    }
+
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    /* Highlight Stat Cards */
+    .stat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .stat-card {
+      border-radius: var(--radius);
+      padding: 12px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: transform 0.08s ease;
+    }
+    .stat-card:active { transform: scale(0.985); }
+    .stat-card.red {
+      background: var(--red-soft);
+      border-color: var(--red-bg);
+    }
+    .stat-card.green {
+      background: var(--green-soft);
+      border-color: var(--green-bg);
+    }
+    .stat-card.blue {
+      background: var(--blue-soft);
+      border-color: var(--blue-bg);
+    }
+    .stat-card.amber {
+      background: var(--amber-soft);
+      border-color: var(--amber-bg);
+    }
+    .stat-card.neutral {
+      background: var(--bg-card);
+      border-color: var(--border);
+    }
+    .stat-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .stat-card.red .stat-top { color: var(--red); }
+    .stat-card.green .stat-top { color: var(--green); }
+    .stat-card.blue .stat-top { color: var(--blue); }
+    .stat-card.amber .stat-top { color: var(--amber); }
+    .stat-copy-tag {
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 5px;
+      opacity: 0.9;
+    }
+    .stat-card.red .stat-copy-tag { background: var(--red-bg); color: #FECACA; }
+    .stat-card.green .stat-copy-tag { background: var(--green-bg); color: #A7F3D0; }
+    .stat-card.blue .stat-copy-tag { background: var(--blue-bg); color: #BAE6FD; }
+    .stat-card.amber .stat-copy-tag { background: var(--amber-bg); color: #FDE68A; }
+
+    .stat-val {
+      font-family: var(--mono);
+      font-size: 22px;
+      font-weight: 700;
+      margin: 6px 0 3px;
+      word-break: break-all;
+    }
+    .stat-card.red .stat-val { color: #FCA5A5; }
+    .stat-card.green .stat-val { color: #6EE7B7; }
+    .stat-card.blue .stat-val { color: #7DD3FC; }
+    .stat-card.amber .stat-val { color: #FCD34D; }
+    .stat-meta {
+      font-size: 11px;
+      color: var(--text-sub);
+    }
+
+    /* Badge */
+    .badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--blue-bg);
+      color: var(--blue);
+    }
+    .badge.green { background: var(--green-bg); color: #6EE7B7; }
+    .badge.amber { background: var(--amber-bg); color: #FCD34D; }
+    .badge.red { background: var(--red-bg); color: #FCA5A5; }
+
+    /* Visual Ruler */
+    .ruler-wrap {
+      padding: 4px 0 2px;
+    }
+    .ruler-svg {
+      width: 100%;
+      height: 78px;
+      display: block;
+    }
+
+    /* Data Table */
+    .tbl-head, .tbl-row {
+      display: grid;
+      grid-template-columns: 0.9fr 1.3fr 1.1fr 1.1fr;
+      align-items: center;
+      padding: 8px 8px;
+      border-radius: 7px;
+      font-size: 12px;
+    }
+    .tbl-head {
+      background: var(--bg-input);
+      color: var(--text-sub);
+      font-size: 11px;
+      margin-bottom: 4px;
+    }
+    .tbl-row {
+      cursor: pointer;
+      margin-bottom: 2px;
+      font-family: var(--mono);
+    }
+    .tbl-row:nth-child(odd) { background: var(--bg-card); }
+    .tbl-row:nth-child(even) { background: var(--bg-card-alt); }
+    .tbl-row.highlight { background: var(--blue-bg); }
+    .tbl-row:active { background: var(--bg-btn-active); }
+    .ta-r { text-align: right; }
+    .c-green { color: var(--green); }
+    .c-red { color: var(--red); }
+    .c-blue { color: var(--blue); }
+    .c-amber { color: var(--amber); }
+    .c-sub { color: var(--text-sub); }
+    .fw-b { font-weight: 700; }
+
+    /* KV Summary Box */
+    .kv-box {
+      background: var(--bg-input);
+      border-radius: 9px;
+      padding: 8px 10px;
+    }
+    .kv-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 0;
+      font-size: 12px;
+      gap: 8px;
+    }
+    .kv-k { color: var(--text-sub); }
+    .kv-v { font-family: var(--mono); font-weight: 700; }
+    .kv-v.clickable { cursor: pointer; text-decoration: underline dotted; }
+
+    /* Collapsible */
+    .collapse-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: transparent;
+      border: none;
+      color: var(--blue);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 2px 0;
+      cursor: pointer;
+      font-family: var(--sans);
+    }
+    .collapse-body {
+      display: none;
+      margin-top: 10px;
+    }
+    .collapse-body.open { display: block; }
+
+    /* Inline Mode Segmented */
+    .seg {
+      display: flex;
+      gap: 4px;
+    }
+    .seg-btn {
+      border: none;
+      border-radius: 6px;
+      padding: 5px 9px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--bg-btn);
+      color: var(--text-sub);
+      cursor: pointer;
+      font-family: var(--sans);
+    }
+    .seg-btn.active {
+      background: var(--blue);
+      color: #082F49;
+    }
+
+    .opt-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+    .check-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-sub);
+      cursor: pointer;
+    }
+    .check-label input {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--blue);
+    }
+
+    .warn-text {
+      font-size: 11px;
+      color: var(--amber);
+      margin-top: 7px;
+      min-height: 14px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(18px + env(safe-area-inset-bottom));
+      transform: translateX(-50%) translateY(20px);
+      background: #1E293B;
+      color: #F8FAFC;
+      border: 1px solid #38BDF8;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 999;
+      max-width: 90vw;
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Header -->
+    <div class="header">
+      <div>
+        <div class="header-title">ATR 止损止盈计算器 v2</div>
+        <div class="header-sub">离线版 · 点击任意价格即可复制</div>
+      </div>
+      <div class="header-actions">
+        <button class="btn-sm primary" id="btnCopyPlan">复制方案</button>
+        <button class="btn-sm" id="btnReset">重置</button>
+      </div>
+    </div>
+
+    <!-- Core Inputs -->
+    <div class="card">
+      <div class="dir-grid">
+        <button class="dir-btn active-long" id="btnLong">▲ 做多 (Long)</button>
+        <button class="dir-btn" id="btnShort">▼ 做空 (Short)</button>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label class="field-label" for="inEntry">入场价 (Entry)</label>
+          <input class="num-input" id="inEntry" type="text" inputmode="decimal" value="100.00" />
+        </div>
+        <div class="field">
+          <label class="field-label" for="inAtr">当前 ATR</label>
+          <input class="num-input" id="inAtr" type="text" inputmode="decimal" value="2.50" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label class="field-label" for="inMult">ATR 止损倍数 (1R)</label>
+          <input class="num-input" id="inMult" type="text" inputmode="decimal" value="1.5" />
+          <div class="pills" id="multPills">
+            <button class="pill" data-v="1">1x</button>
+            <button class="pill" data-v="1.5">1.5x</button>
+            <button class="pill" data-v="2">2x</button>
+            <button class="pill" data-v="3">3x</button>
+          </div>
+        </div>
+        <div class="field">
+          <label class="field-label" for="inR">目标盈亏比 (R)</label>
+          <input class="num-input" id="inR" type="text" inputmode="decimal" value="2" />
+          <div class="pills" id="rPills">
+            <button class="pill" data-v="1.5">1.5R</button>
+            <button class="pill" data-v="2">2R</button>
+            <button class="pill" data-v="3">3R</button>
+            <button class="pill" data-v="5">5R</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="prec-row">
+        <span class="field-label" style="margin:0;">价格精度</span>
+        <div class="prec-pills" id="precPills">
+          <button class="pill active" data-v="auto">自动</button>
+          <button class="pill" data-v="0">0</button>
+          <button class="pill" data-v="2">2</button>
+          <button class="pill" data-v="4">4</button>
+          <button class="pill" data-v="6">6</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3-Mode Tabs -->
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="init">1. 初始测算</button>
+      <button class="tab-btn" data-tab="tp1">2. 首次止盈移损</button>
+      <button class="tab-btn" data-tab="trail">3. 移动止损</button>
+    </div>
+
+    <!-- TAB 1: Initial SL / TP -->
+    <div class="tab-pane active" id="pane-init">
+      <div class="stat-grid">
+        <div class="stat-card red" id="cardSl">
+          <div class="stat-top">
+            <span>● 初始止损</span>
+            <span class="stat-copy-tag">复制</span>
+          </div>
+          <div class="stat-val" id="valSl">--</div>
+          <div class="stat-meta" id="metaSl">止损距离: --</div>
+        </div>
+
+        <div class="stat-card green" id="cardTp">
+          <div class="stat-top">
+            <span id="titleTp">● 目标止盈 (2R)</span>
+            <span class="stat-copy-tag">复制</span>
+          </div>
+          <div class="stat-val" id="valTp">--</div>
+          <div class="stat-meta" id="metaTp">盈利空间: --</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">价格区间标尺</span>
+          <span class="badge" id="badgeRr">盈亏比 1 : 2</span>
+        </div>
+        <div class="ruler-wrap">
+          <svg class="ruler-svg" id="svgInit" viewBox="0 0 460 76" preserveAspectRatio="none"></svg>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">多级 R 分批止盈参考表</span>
+          <span class="card-hint">点按行复制</span>
+        </div>
+        <div class="tbl-head">
+          <span>盈亏比</span>
+          <span class="ta-r">目标价</span>
+          <span class="ta-r">变动</span>
+          <span class="ta-r">涨跌幅</span>
+        </div>
+        <div id="initTableBody"></div>
+      </div>
+
+      <!-- Position Sizing Collapsible -->
+      <div class="card">
+        <button class="collapse-btn" id="btnPosToggle">
+          <span>▸ 仓位与风险金额计算</span>
+          <span class="card-hint" id="posToggleHint">点击展开</span>
+        </button>
+        <div class="collapse-body" id="posBody">
+          <div class="dir-grid" style="margin-bottom:8px;">
+            <button class="seg-btn active" id="btnRiskFixed" style="padding:7px;">固定亏损金额</button>
+            <button class="seg-btn" id="btnRiskPct" style="padding:7px;">账户比例 (%)</button>
+          </div>
+          <div id="riskFixedWrap" class="field">
+            <label class="field-label" for="inFixedRisk">单笔最大亏损金额</label>
+            <input class="num-input" id="inFixedRisk" type="text" inputmode="decimal" value="500" />
+          </div>
+          <div id="riskPctWrap" class="grid-2" style="display:none;">
+            <div class="field">
+              <label class="field-label" for="inAccount">账户总资金</label>
+              <input class="num-input" id="inAccount" type="text" inputmode="decimal" value="50000" />
+            </div>
+            <div class="field">
+              <label class="field-label" for="inRiskPct">风险比例 (%)</label>
+              <input class="num-input" id="inRiskPct" type="text" inputmode="decimal" value="1.0" />
+            </div>
+          </div>
+          <div class="kv-box" style="margin-top:8px;">
+            <div class="kv-row"><span class="kv-k">单笔风险金额</span><span class="kv-v c-red" id="posRisk">--</span></div>
+            <div class="kv-row"><span class="kv-k">建议开仓数量 (点按复制)</span><span class="kv-v c-blue clickable" id="posQty">--</span></div>
+            <div class="kv-row"><span class="kv-k">所需仓位价值</span><span class="kv-v" id="posVal">--</span></div>
+            <div class="kv-row"><span class="kv-k">目标预期盈利</span><span class="kv-v c-green" id="posProfit">--</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: TP1 Move Stop Loss -->
+    <div class="tab-pane" id="pane-tp1">
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">首次止盈保护参数</span>
+          <span class="badge" id="badgeTp1Status">无风险保本</span>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label class="field-label" for="inTp1R">首次止盈触发 (R)</label>
+            <input class="num-input" id="inTp1R" type="text" inputmode="decimal" value="1" />
+            <div class="pills" id="tp1RPills">
+              <button class="pill" data-v="1">1R</button>
+              <button class="pill" data-v="1.5">1.5R</button>
+              <button class="pill" data-v="2">2R</button>
+            </div>
+          </div>
+          <div class="field">
+            <label class="field-label" id="lblLockR" for="inLockR">上移后锁利 (R, 0=保本)</label>
+            <input class="num-input" id="inLockR" type="text" inputmode="decimal" value="0" />
+            <div class="pills" id="lockRPills">
+              <button class="pill" data-v="0">保本</button>
+              <button class="pill" data-v="0.2">+0.2R</button>
+              <button class="pill" data-v="0.5">+0.5R</button>
+              <button class="pill" data-v="1">+1R</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="field" style="margin-top:4px;">
+          <label class="field-label" for="inPartialPct">TP1 分批平仓比例 (%)</label>
+          <input class="num-input" id="inPartialPct" type="text" inputmode="decimal" value="50" />
+          <div class="pills" id="partialPills">
+            <button class="pill" data-v="30">30%</button>
+            <button class="pill" data-v="50">50%</button>
+            <button class="pill" data-v="70">70%</button>
+            <button class="pill" data-v="100">100%</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat-card green" id="cardTp1">
+          <div class="stat-top">
+            <span id="titleTp1">● 首次止盈价 (1R)</span>
+            <span class="stat-copy-tag">复制</span>
+          </div>
+          <div class="stat-val" id="valTp1">--</div>
+          <div class="stat-meta" id="metaTp1">触发距离: --</div>
+        </div>
+
+        <div class="stat-card blue" id="cardMsl">
+          <div class="stat-top">
+            <span id="titleMsl">● 新止损价 (保本)</span>
+            <span class="stat-copy-tag">复制</span>
+          </div>
+          <div class="stat-val" id="valMsl">--</div>
+          <div class="stat-meta" id="metaMsl">较入场: --</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">止损线上移轨迹</span>
+          <button class="btn-sm primary" id="btnSyncTp1ToTrail">设为移动止损底线 →</button>
+        </div>
+        <div class="ruler-wrap">
+          <svg class="ruler-svg" id="svgTp1" viewBox="0 0 460 82" preserveAspectRatio="none"></svg>
+        </div>
+        <div class="kv-box" style="margin-top:8px;">
+          <div class="kv-row"><span class="kv-k">止损线保护性移动</span><span class="kv-v c-blue" id="tp1Shift">--</span></div>
+          <div class="kv-row"><span class="kv-k">TP1 已落袋收益</span><span class="kv-v c-green" id="tp1Realized">--</span></div>
+          <div class="kv-row"><span class="kv-k">剩余仓位新止损锁定</span><span class="kv-v" id="tp1Rem">--</span></div>
+          <div class="kv-row"><span class="kv-k">触发 TP1 后最差保底收益</span><span class="kv-v c-amber" id="tp1Worst">--</span></div>
+        </div>
+        <div class="warn-text" id="tp1Warn"></div>
+      </div>
+    </div>
+
+    <!-- TAB 3: Trailing Stop -->
+    <div class="tab-pane" id="pane-trail">
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">移动止损参数</span>
+          <div class="seg">
+            <button class="seg-btn active" id="btnTModeAtr">ATR 追踪</button>
+            <button class="seg-btn" id="btnTModePct">百分比回撤</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field-label" id="lblTrailExt" for="inTrailExt">入场后阶段最高价 (High)</label>
+          <input class="num-input" id="inTrailExt" type="text" inputmode="decimal" value="110.00" />
+          <div class="pills" id="extQuickPills">
+            <button class="pill" data-r="1.5">填 1.5R</button>
+            <button class="pill" data-r="2">填 2R</button>
+            <button class="pill" data-r="3">填 3R</button>
+            <button class="pill" data-r="4">填 4R</button>
+          </div>
+        </div>
+
+        <div id="trailAtrWrap">
+          <div class="grid-2">
+            <div class="field">
+              <label class="field-label" for="inTrailMult">追踪 ATR 倍数</label>
+              <input class="num-input" id="inTrailMult" type="text" inputmode="decimal" value="2" />
+            </div>
+            <div class="field">
+              <label class="field-label" for="inTrailAtr">最新 ATR</label>
+              <input class="num-input" id="inTrailAtr" type="text" inputmode="decimal" value="2.50" disabled />
+            </div>
+          </div>
+          <div class="pills" id="trailMultPills">
+            <button class="pill" data-v="1">1x</button>
+            <button class="pill" data-v="1.5">1.5x</button>
+            <button class="pill" data-v="2">2x</button>
+            <button class="pill" data-v="2.5">2.5x</button>
+            <button class="pill" data-v="3">3x</button>
+          </div>
+        </div>
+
+        <div id="trailPctWrap" style="display:none;">
+          <div class="field">
+            <label class="field-label" for="inTrailPct">允许回撤百分比 (%)</label>
+            <input class="num-input" id="inTrailPct" type="text" inputmode="decimal" value="3" />
+            <div class="pills" id="trailPctPills">
+              <button class="pill" data-v="2">2%</button>
+              <button class="pill" data-v="3">3%</button>
+              <button class="pill" data-v="5">5%</button>
+              <button class="pill" data-v="8">8%</button>
+              <button class="pill" data-v="10">10%</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="opt-bar">
+          <label class="check-label">
+            <input type="checkbox" id="chkSyncAtr" checked />
+            <span>沿用上方 ATR</span>
+          </label>
+          <div class="seg" id="ratchetSeg">
+            <button class="seg-btn active" data-k="init_sl">初始底线</button>
+            <button class="seg-btn" data-k="tp1_sl">TP1底线</button>
+            <button class="seg-btn" data-k="none">无底线</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat-card amber" id="cardTsl">
+          <div class="stat-top">
+            <span id="titleTsl">● 移动止损 (2×ATR)</span>
+            <span class="stat-copy-tag">复制</span>
+          </div>
+          <div class="stat-val" id="valTsl">--</div>
+          <div class="stat-meta" id="metaTsl">回撤容忍: --</div>
+        </div>
+
+        <div class="stat-card neutral">
+          <div class="stat-top" style="color:var(--text-main);">
+            <span>● 锁定盈亏</span>
+            <span class="badge green" id="badgeTslState">追踪中</span>
+          </div>
+          <div class="stat-val c-green" id="valTslLock">--</div>
+          <div class="stat-meta" id="metaTslLock">锁定价差: --</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">移动止损与回撤缓冲带</span>
+          <span class="card-hint" id="trailPeakHint">最高浮盈 --</span>
+        </div>
+        <div class="ruler-wrap">
+          <svg class="ruler-svg" id="svgTrail" viewBox="0 0 460 76" preserveAspectRatio="none"></svg>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">多档 ATR 移动止损对照表</span>
+          <span class="card-hint">点按行复制</span>
+        </div>
+        <div class="tbl-head">
+          <span>倍数</span>
+          <span class="ta-r">止损价</span>
+          <span class="ta-r">回撤缓冲</span>
+          <span class="ta-r">锁定盈亏</span>
+        </div>
+        <div id="trailTableBody"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">已复制</div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "atr_calc_mobile_v2_state";
+      const TABLE_R_LEVELS = [1, 1.5, 2, 3, 4, 5];
+      const TRAIL_TABLE_MULTS = [1, 1.5, 2, 2.5, 3];
+
+      const state = {
+        direction: "long",
+        precision: "auto",
+        activeTab: "init",
+        posOpen: false,
+        riskMode: "fixed",
+        trailMode: "atr",
+        syncAtr: true,
+        ratchetBase: "init_sl",
+        lastResult: null,
+        lastTp1: null,
+        lastTrail: null,
+        lastDec: 2,
+      };
+
+      const $ = (id) => document.getElementById(id);
+      const els = {
+        btnLong: $("btnLong"),
+        btnShort: $("btnShort"),
+        inEntry: $("inEntry"),
+        inAtr: $("inAtr"),
+        inMult: $("inMult"),
+        inR: $("inR"),
+        inFixedRisk: $("inFixedRisk"),
+        inAccount: $("inAccount"),
+        inRiskPct: $("inRiskPct"),
+        inTp1R: $("inTp1R"),
+        inLockR: $("inLockR"),
+        inPartialPct: $("inPartialPct"),
+        inTrailExt: $("inTrailExt"),
+        inTrailMult: $("inTrailMult"),
+        inTrailAtr: $("inTrailAtr"),
+        inTrailPct: $("inTrailPct"),
+        chkSyncAtr: $("chkSyncAtr"),
+        toast: $("toast"),
+      };
+
+      let toastTimer = null;
+      function showToast(msg) {
+        els.toast.textContent = msg;
+        els.toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => els.toast.classList.remove("show"), 2000);
+      }
+
+      async function copyText(text, label) {
+        if (!text || text === "--") return;
+        try {
+          if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(text);
+          } else {
+            const ta = document.createElement("textarea");
+            ta.value = text;
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.focus();
+            ta.select();
+            document.execCommand("copy");
+            document.body.removeChild(ta);
+          }
+          showToast(`✓ 已复制${label}: ${text}`);
+        } catch (e) {
+          showToast("复制失败，请长按手动复制");
+        }
+      }
+
+      function num(v) {
+        const n = parseFloat(String(v).replace(/,/g, "").trim());
+        return Number.isFinite(n) ? n : NaN;
+      }
+
+      function fmt(val, dec) {
+        return val.toLocaleString("en-US", {
+          minimumFractionDigits: dec,
+          maximumFractionDigits: dec,
+        });
+      }
+
+      function fmtRaw(val, dec) {
+        return val.toFixed(dec);
+      }
+
+      function fmtTrim(n) {
+        return Number(n.toFixed(4)).toString();
+      }
+
+      function detectDecimals(entryStr, atrStr, entryVal, atrVal) {
+        const strDec = (s) => {
+          s = String(s).trim();
+          const idx = s.indexOf(".");
+          if (idx === -1) return 0;
+          return s.slice(idx + 1).replace(/0+$/, "").length;
+        };
+        const inDec = Math.max(strDec(entryStr), strDec(atrStr));
+        let magDec = 2;
+        if (Math.abs(entryVal) < 0.01 || Math.abs(atrVal) < 0.001) magDec = 6;
+        else if (Math.abs(entryVal) < 1 || Math.abs(atrVal) < 0.01) magDec = 4;
+        else if (Math.abs(entryVal) < 10 || Math.abs(atrVal) < 0.1) magDec = 3;
+        return Math.min(6, Math.max(inDec, magDec));
+      }
+
+      function saveState() {
+        try {
+          const payload = {
+            direction: state.direction,
+            precision: state.precision,
+            riskMode: state.riskMode,
+            trailMode: state.trailMode,
+            syncAtr: state.syncAtr,
+            ratchetBase: state.ratchetBase,
+            inEntry: els.inEntry.value,
+            inAtr: els.inAtr.value,
+            inMult: els.inMult.value,
+            inR: els.inR.value,
+            inFixedRisk: els.inFixedRisk.value,
+            inAccount: els.inAccount.value,
+            inRiskPct: els.inRiskPct.value,
+            inTp1R: els.inTp1R.value,
+            inLockR: els.inLockR.value,
+            inPartialPct: els.inPartialPct.value,
+            inTrailExt: els.inTrailExt.value,
+            inTrailMult: els.inTrailMult.value,
+            inTrailAtr: els.inTrailAtr.value,
+            inTrailPct: els.inTrailPct.value,
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        } catch (e) {}
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const d = JSON.parse(raw);
+          if (d.direction === "long" || d.direction === "short") state.direction = d.direction;
+          if (d.precision) state.precision = d.precision;
+          if (d.riskMode) state.riskMode = d.riskMode;
+          if (d.trailMode) state.trailMode = d.trailMode;
+          if (typeof d.syncAtr === "boolean") state.syncAtr = d.syncAtr;
+          if (d.ratchetBase) state.ratchetBase = d.ratchetBase;
+          [
+            "inEntry", "inAtr", "inMult", "inR", "inFixedRisk", "inAccount",
+            "inRiskPct", "inTp1R", "inLockR", "inPartialPct", "inTrailExt",
+            "inTrailMult", "inTrailAtr", "inTrailPct"
+          ].forEach((k) => {
+            if (typeof d[k] === "string") els[k].value = d[k];
+          });
+        } catch (e) {}
+      }
+
+      function syncPillHighlights() {
+        const floatEq = (a, b) => {
+          const fa = num(a), fb = num(b);
+          return Number.isFinite(fa) && Number.isFinite(fb) && Math.abs(fa - fb) < 1e-9;
+        };
+        document.querySelectorAll("#multPills .pill").forEach((b) =>
+          b.classList.toggle("active", floatEq(els.inMult.value, b.dataset.v))
+        );
+        document.querySelectorAll("#rPills .pill").forEach((b) =>
+          b.classList.toggle("active", floatEq(els.inR.value, b.dataset.v))
+        );
+        document.querySelectorAll("#precPills .pill").forEach((b) =>
+          b.classList.toggle("active", state.precision === b.dataset.v)
+        );
+        document.querySelectorAll("#tp1RPills .pill").forEach((b) =>
+          b.classList.toggle("active", floatEq(els.inTp1R.value, b.dataset.v))
+        );
+        document.querySelectorAll("#lockRPills .pill").forEach((b) =>
+          b.classList.toggle("active", floatEq(els.inLockR.value, b.dataset.v))
+        );
+        document.querySelectorAll("#partialPills .pill").forEach((b) =>
+          b.classList.toggle("active", floatEq(els.inPartialPct.value, b.dataset.v))
+        );
+        document.querySelectorAll("#trailMultPills .pill").forEach((b) =>
+          b.classList.toggle("active", floatEq(els.inTrailMult.value, b.dataset.v))
+        );
+        document.querySelectorAll("#trailPctPills .pill").forEach((b) =>
+          b.classList.toggle("active", floatEq(els.inTrailPct.value, b.dataset.v))
+        );
+        document.querySelectorAll("#ratchetSeg .seg-btn").forEach((b) =>
+          b.classList.toggle("active", state.ratchetBase === b.dataset.k)
+        );
+      }
+
+      function syncUiModes() {
+        const isLong = state.direction === "long";
+        els.btnLong.className = "dir-btn" + (isLong ? " active-long" : "");
+        els.btnShort.className = "dir-btn" + (!isLong ? " active-short" : "");
+        $("lblLockR").textContent = isLong ? "上移后锁利 (R, 0=保本)" : "下移后锁利 (R, 0=保本)";
+        $("lblTrailExt").textContent = isLong ? "入场后阶段最高价 (High)" : "入场后阶段最低价 (Low)";
+
+        $("btnRiskFixed").classList.toggle("active", state.riskMode === "fixed");
+        $("btnRiskPct").classList.toggle("active", state.riskMode === "percent");
+        $("riskFixedWrap").style.display = state.riskMode === "fixed" ? "block" : "none";
+        $("riskPctWrap").style.display = state.riskMode === "percent" ? "grid" : "none";
+
+        $("btnTModeAtr").classList.toggle("active", state.trailMode === "atr");
+        $("btnTModePct").classList.toggle("active", state.trailMode === "pct");
+        $("trailAtrWrap").style.display = state.trailMode === "atr" ? "block" : "none";
+        $("trailPctWrap").style.display = state.trailMode === "pct" ? "block" : "none";
+
+        els.chkSyncAtr.checked = state.syncAtr;
+        els.chkSyncAtr.disabled = state.trailMode !== "atr";
+        els.inTrailAtr.disabled = state.syncAtr;
+        if (state.syncAtr) els.inTrailAtr.value = els.inAtr.value;
+      }
+
+      function recalculate() {
+        if (state.syncAtr) els.inTrailAtr.value = els.inAtr.value;
+        syncPillHighlights();
+        saveState();
+
+        const entry = num(els.inEntry.value);
+        const atr = num(els.inAtr.value);
+        const mult = num(els.inMult.value);
+        const targetR = num(els.inR.value);
+
+        if (!(entry > 0 && atr > 0 && mult > 0 && targetR > 0)) {
+          state.lastResult = null;
+          state.lastTp1 = null;
+          state.lastTrail = null;
+          clearAll();
+          return;
+        }
+
+        const dec =
+          state.precision === "auto"
+            ? detectDecimals(els.inEntry.value, els.inAtr.value, entry, atr)
+            : parseInt(state.precision, 10);
+        state.lastDec = dec;
+
+        const isLong = state.direction === "long";
+        const riskDist = atr * mult;
+        const rewardDist = riskDist * targetR;
+        const sl = isLong ? entry - riskDist : entry + riskDist;
+        const tp = isLong ? entry + rewardDist : entry - rewardDist;
+        const slPct = (isLong ? -1 : 1) * (riskDist / entry) * 100;
+        const tpPct = (isLong ? 1 : -1) * (rewardDist / entry) * 100;
+
+        state.lastResult = { direction: state.direction, entry, atr, mult, targetR, riskDist, rewardDist, sl, tp, slPct, tpPct };
+
+        // Tab 1 UI
+        const rStr = fmtTrim(targetR);
+        $("titleTp").textContent = `● 目标止盈 (${rStr}R)`;
+        $("badgeRr").textContent = `盈亏比 1 : ${rStr}`;
+        $("valSl").textContent = fmt(sl, dec);
+        $("valTp").textContent = fmt(tp, dec);
+        const slSign = isLong ? "-" : "+";
+        const tpSign = isLong ? "+" : "-";
+        $("metaSl").textContent = `距离 ${slSign}${fmt(riskDist, dec)} (${slPct >= 0 ? "+" : ""}${slPct.toFixed(2)}%)`;
+        $("metaTp").textContent = `空间 ${tpSign}${fmt(rewardDist, dec)} (${tpPct >= 0 ? "+" : ""}${tpPct.toFixed(2)}%)`;
+
+        // Tab 1 Table
+        const tbody = $("initTableBody");
+        tbody.innerHTML = "";
+        TABLE_R_LEVELS.forEach((rVal) => {
+          const dist = riskDist * rVal;
+          const price = isLong ? entry + dist : entry - dist;
+          const pct = (isLong ? 1 : -1) * (dist / entry) * 100;
+          const match = Math.abs(rVal - targetR) < 1e-9;
+          const row = document.createElement("div");
+          row.className = "tbl-row" + (match ? " highlight" : "");
+          row.innerHTML = `
+            <span class="fw-b ${match ? "c-blue" : ""}">${rVal}R${match ? " ★" : ""}</span>
+            <span class="ta-r fw-b c-green">${fmt(price, dec)}</span>
+            <span class="ta-r c-sub">${tpSign}${fmt(dist, dec)}</span>
+            <span class="ta-r c-green">${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%</span>
+          `;
+          row.addEventListener("click", () => copyText(fmtRaw(price, dec), `${rVal}R 止盈价`));
+          tbody.appendChild(row);
+        });
+
+        drawInitSvg(entry, sl, tp, targetR, isLong, dec);
+        calcPosition(entry, riskDist, targetR);
+        calcTp1(entry, riskDist, sl, tp, isLong, dec);
+        calcTrail(entry, riskDist, sl, isLong, dec);
+      }
+
+      function calcPosition(entry, riskDist, targetR) {
+        let riskAmt = NaN;
+        if (state.riskMode === "fixed") {
+          riskAmt = num(els.inFixedRisk.value);
+        } else {
+          const acc = num(els.inAccount.value);
+          const pct = num(els.inRiskPct.value);
+          if (acc > 0 && pct > 0) riskAmt = acc * (pct / 100);
+        }
+        if (!(riskAmt > 0 && riskDist > 0)) {
+          $("posRisk").textContent = "--";
+          $("posQty").textContent = "--";
+          $("posVal").textContent = "--";
+          $("posProfit").textContent = "--";
+          return;
+        }
+        const qty = riskAmt / riskDist;
+        const notional = qty * entry;
+        const profit = riskAmt * targetR;
+        const qtyStr = qty < 100 ? Number(qty.toFixed(4)).toLocaleString("en-US", { maximumFractionDigits: 4 }) : fmt(qty, 2);
+        $("posRisk").textContent = `-${fmt(riskAmt, 2)}`;
+        $("posQty").textContent = qtyStr;
+        $("posVal").textContent = fmt(notional, 2);
+        $("posProfit").textContent = `+${fmt(profit, 2)}`;
+      }
+
+      function calcTp1(entry, riskDist, initSl, initTp, isLong, dec) {
+        const tp1R = num(els.inTp1R.value);
+        const lockR = num(els.inLockR.value);
+        const partialPct = num(els.inPartialPct.value);
+
+        if (!(tp1R > 0 && Number.isFinite(lockR) && partialPct >= 0 && partialPct <= 100)) {
+          state.lastTp1 = null;
+          $("valTp1").textContent = "--";
+          $("valMsl").textContent = "--";
+          $("metaTp1").textContent = "请输入有效参数";
+          $("metaMsl").textContent = "请输入有效参数";
+          $("tp1Shift").textContent = "--";
+          $("tp1Realized").textContent = "--";
+          $("tp1Rem").textContent = "--";
+          $("tp1Worst").textContent = "--";
+          $("tp1Warn").textContent = "";
+          $("svgTp1").innerHTML = "";
+          return;
+        }
+
+        const tp1Dist = riskDist * tp1R;
+        const lockDist = riskDist * lockR;
+        const tp1Price = isLong ? entry + tp1Dist : entry - tp1Dist;
+        const tp1Pct = (isLong ? 1 : -1) * (tp1Dist / entry) * 100;
+        const movedSl = isLong ? entry + lockDist : entry - lockDist;
+        const movedSlPricePct = (isLong ? 1 : -1) * (lockDist / entry) * 100;
+        const lockedProfitPct = (lockDist / entry) * 100;
+        const slShift = isLong ? movedSl - initSl : initSl - movedSl;
+        const slShiftR = slShift / riskDist;
+
+        const p = partialPct / 100;
+        const realizedR = p * tp1R;
+        const remLockedR = (1 - p) * lockR;
+        const worstTotalR = realizedR + remLockedR;
+
+        state.lastTp1 = { tp1R, lockR, partialPct, tp1Price, movedSl, worstTotalR };
+
+        const moveW = isLong ? "上移" : "下移";
+        const tpSign = isLong ? "+" : "-";
+        $("titleTp1").textContent = `● 首次止盈价 (${fmtTrim(tp1R)}R)`;
+        $("valTp1").textContent = fmt(tp1Price, dec);
+        $("metaTp1").textContent = `距离 ${tpSign}${fmt(tp1Dist, dec)} (${tp1Pct >= 0 ? "+" : ""}${tp1Pct.toFixed(2)}%)`;
+
+        let lockTag = "保本 0R";
+        const badge = $("badgeTp1Status");
+        if (Math.abs(lockR) < 1e-9) {
+          lockTag = "保本 0R";
+          badge.textContent = "无风险保本";
+          badge.className = "badge";
+        } else if (lockR > 0) {
+          lockTag = `锁利 +${fmtTrim(lockR)}R`;
+          badge.textContent = `锁利 +${fmtTrim(lockR)}R`;
+          badge.className = "badge green";
+        } else {
+          lockTag = `减亏 ${fmtTrim(lockR)}R`;
+          badge.textContent = `风险缩至 ${fmtTrim(Math.abs(lockR))}R`;
+          badge.className = "badge amber";
+        }
+
+        $("titleMsl").textContent = `● ${moveW}后新止损 (${lockTag})`;
+        $("valMsl").textContent = fmt(movedSl, dec);
+        $("metaMsl").textContent = `较入场 ${movedSlPricePct >= 0 ? "+" : ""}${movedSlPricePct.toFixed(2)}% | 锁利 ${lockedProfitPct >= 0 ? "+" : ""}${lockedProfitPct.toFixed(2)}%`;
+
+        $("tp1Shift").textContent = `${moveW} ${fmt(Math.abs(slShift), dec)} (${slShiftR >= 0 ? "+" : ""}${slShiftR.toFixed(2)}R)`;
+        $("tp1Realized").textContent = `+${realizedR.toFixed(2)}R (平 ${fmtTrim(partialPct)}%)`;
+        const remEl = $("tp1Rem");
+        remEl.textContent = `${remLockedR >= 0 ? "+" : ""}${remLockedR.toFixed(2)}R (留 ${fmtTrim(100 - partialPct)}%)`;
+        remEl.className = "kv-v " + (remLockedR >= 0 ? "c-green" : "c-red");
+
+        const worstEl = $("tp1Worst");
+        worstEl.textContent = `${worstTotalR >= 0 ? "+" : ""}${worstTotalR.toFixed(2)}R`;
+        worstEl.className = "kv-v " + (worstTotalR >= 0 ? "c-green" : "c-amber");
+
+        if (lockR >= tp1R) {
+          $("tp1Warn").textContent = "⚠ 锁利 R 大于等于首次止盈 R，新止损不能越过 TP1 触发价。";
+        } else if (slShift < -1e-9) {
+          $("tp1Warn").textContent = "⚠ 新止损比初始止损更宽松（风险扩大），请检查锁利 R 值。";
+        } else {
+          $("tp1Warn").textContent = "";
+        }
+
+        drawTp1Svg(initSl, entry, movedSl, tp1Price, initTp, tp1R, isLong, dec);
+      }
+
+      function calcTrail(entry, riskDist, initSl, isLong, dec) {
+        const ext = num(els.inTrailExt.value);
+        const trailAtr = state.syncAtr ? num(els.inAtr.value) : num(els.inTrailAtr.value);
+        const trailMult = state.trailMode === "atr" ? num(els.inTrailMult.value) : 2;
+        const trailPct = state.trailMode === "pct" ? num(els.inTrailPct.value) : 3;
+
+        const validBase = ext > 0 && (state.trailMode === "atr" ? (trailAtr > 0 && trailMult > 0) : (trailPct > 0 && trailPct < 100));
+        if (!validBase) {
+          state.lastTrail = null;
+          $("valTsl").textContent = "--";
+          $("metaTsl").textContent = "请输入有效极值与追踪参数";
+          $("valTslLock").textContent = "--";
+          $("metaTslLock").textContent = "--";
+          $("trailTableBody").innerHTML = "";
+          $("svgTrail").innerHTML = "";
+          return;
+        }
+
+        let floorSl = null;
+        let ratchet = false;
+        if (state.ratchetBase === "init_sl") {
+          floorSl = initSl;
+          ratchet = true;
+        } else if (state.ratchetBase === "tp1_sl" && state.lastTp1) {
+          floorSl = state.lastTp1.movedSl;
+          ratchet = true;
+        }
+
+        const pullback = state.trailMode === "atr" ? trailAtr * trailMult : ext * (trailPct / 100);
+        const rawTsl = isLong ? ext - pullback : ext + pullback;
+        let effTsl = rawTsl;
+        let activated = true;
+        if (ratchet && floorSl !== null) {
+          if (isLong) {
+            effTsl = Math.max(rawTsl, floorSl);
+            activated = rawTsl > floorSl + 1e-12;
+          } else {
+            effTsl = Math.min(rawTsl, floorSl);
+            activated = rawTsl < floorSl - 1e-12;
+          }
+        }
+
+        const pullbackPct = (pullback / ext) * 100;
+        const lockedDist = isLong ? effTsl - entry : entry - effTsl;
+        const peakDist = isLong ? ext - entry : entry - ext;
+        const lockedR = lockedDist / riskDist;
+        const lockedPct = (lockedDist / entry) * 100;
+        const peakR = peakDist / riskDist;
+
+        state.lastTrail = { ext, effTsl, pullback, lockedR, lockedPct, activated, floorSl };
+
+        const tag = state.trailMode === "atr" ? `${fmtTrim(trailMult)}×ATR` : `${fmtTrim(trailPct)}%回撤`;
+        $("titleTsl").textContent = `● 移动止损 (${tag})`;
+        $("valTsl").textContent = fmt(effTsl, dec);
+        $("metaTsl").textContent = `缓冲 ${fmt(pullback, dec)} (${pullbackPct.toFixed(2)}%)`;
+        $("trailPeakHint").textContent = `最高浮盈 ${peakR >= 0 ? "+" : ""}${peakR.toFixed(2)}R`;
+
+        const st = $("badgeTslState");
+        if (activated) {
+          st.textContent = "已跟进";
+          st.className = "badge green";
+        } else {
+          st.textContent = "守底线";
+          st.className = "badge amber";
+        }
+
+        const lkEl = $("valTslLock");
+        lkEl.textContent = `${lockedR >= 0 ? "+" : ""}${lockedR.toFixed(2)}R`;
+        lkEl.className = "stat-val " + (lockedR >= 0 ? "c-green" : "c-red");
+        $("metaTslLock").textContent = `锁价差 ${lockedDist >= 0 ? "+" : ""}${fmt(lockedDist, dec)} (${lockedPct >= 0 ? "+" : ""}${lockedPct.toFixed(2)}%)`;
+
+        // Multi-mult ATR table
+        const tbody = $("trailTableBody");
+        tbody.innerHTML = "";
+        if (trailAtr > 0) {
+          TRAIL_TABLE_MULTS.forEach((m) => {
+            const pb = trailAtr * m;
+            const rRaw = isLong ? ext - pb : ext + pb;
+            let rEff = rRaw;
+            let rAct = true;
+            if (ratchet && floorSl !== null) {
+              if (isLong) { rEff = Math.max(rRaw, floorSl); rAct = rRaw > floorSl + 1e-12; }
+              else { rEff = Math.min(rRaw, floorSl); rAct = rRaw < floorSl - 1e-12; }
+            }
+            const rLockDist = isLong ? rEff - entry : entry - rEff;
+            const rLockR = rLockDist / riskDist;
+            const match = state.trailMode === "atr" && Math.abs(m - trailMult) < 1e-9;
+
+            const row = document.createElement("div");
+            row.className = "tbl-row" + (match ? " highlight" : "");
+            row.innerHTML = `
+              <span class="fw-b ${match ? "c-blue" : ""}">${m}x${match ? " ★" : ""}</span>
+              <span class="ta-r fw-b ${rAct ? "c-amber" : "c-sub"}">${fmt(rEff, dec)}${rAct ? "" : "(底)"}</span>
+              <span class="ta-r c-sub">${fmt(pb, dec)}</span>
+              <span class="ta-r ${rLockR >= 0 ? "c-green" : "c-red"}">${rLockR >= 0 ? "+" : ""}${rLockR.toFixed(2)}R</span>
+            `;
+            row.addEventListener("click", () => copyText(fmtRaw(rEff, dec), `${m}x ATR 移动止损`));
+            tbody.appendChild(row);
+          });
+        }
+
+        drawTrailSvg(entry, effTsl, ext, floorSl, lockedR, isLong, dec);
+      }
+
+      function drawInitSvg(entry, sl, tp, targetR, isLong, dec) {
+        const svg = $("svgInit");
+        const pad = 34, w = 460 - pad * 2, y = 38;
+        const riskRatio = Math.min(Math.max(1 / (1 + targetR), 0.16), 0.84);
+        let xSl, xEn, xTp, bars, pts;
+
+        if (isLong) {
+          xSl = pad; xEn = pad + w * riskRatio; xTp = pad + w;
+          bars = `
+            <rect x="${xSl}" y="${y - 5}" width="${xEn - xSl}" height="10" rx="5" fill="#EF4444" />
+            <rect x="${xEn}" y="${y - 5}" width="${xTp - xEn}" height="10" rx="5" fill="#10B981" />
+          `;
+          pts = [
+            { x: xSl, top: "初始止损", bot: fmt(sl, dec), c: "#EF4444", a: "start" },
+            { x: xEn, top: "入场价", bot: fmt(entry, dec), c: "#38BDF8", a: "middle" },
+            { x: xTp, top: `止盈 ${fmtTrim(targetR)}R`, bot: fmt(tp, dec), c: "#10B981", a: "end" },
+          ];
+        } else {
+          xTp = pad; xEn = pad + w * (1 - riskRatio); xSl = pad + w;
+          bars = `
+            <rect x="${xTp}" y="${y - 5}" width="${xEn - xTp}" height="10" rx="5" fill="#10B981" />
+            <rect x="${xEn}" y="${y - 5}" width="${xSl - xEn}" height="10" rx="5" fill="#EF4444" />
+          `;
+          pts = [
+            { x: xTp, top: `止盈 ${fmtTrim(targetR)}R`, bot: fmt(tp, dec), c: "#10B981", a: "start" },
+            { x: xEn, top: "入场价", bot: fmt(entry, dec), c: "#38BDF8", a: "middle" },
+            { x: xSl, top: "初始止损", bot: fmt(sl, dec), c: "#EF4444", a: "end" },
+          ];
+        }
+
+        const dots = pts.map((p) => `
+          <circle cx="${p.x}" cy="${y}" r="6" fill="#0B1120" stroke="${p.c}" stroke-width="2.5" />
+          <text x="${p.x}" y="${y - 14}" fill="${p.c}" font-size="11" font-weight="600" text-anchor="${p.a}">${p.top}</text>
+          <text x="${p.x}" y="${y + 23}" fill="#F1F5F9" font-size="12" font-weight="700" font-family="monospace" text-anchor="${p.a}">${p.bot}</text>
+        `).join("");
+
+        svg.innerHTML = bars + dots;
+      }
+
+      function drawTp1Svg(initSl, entry, movedSl, tp1Price, initTp, tp1R, isLong, dec) {
+        const svg = $("svgTp1");
+        const pad = 34, w = 460 - pad * 2, y = 44;
+        const vals = [initSl, entry, movedSl, tp1Price, initTp];
+        const lo = Math.min(...vals), hi = Math.max(...vals);
+        const span = hi > lo ? hi - lo : 1;
+        const px = (v) => pad + ((v - lo) / span) * w;
+
+        const xSl = px(initSl), xMsl = px(movedSl), xTp1 = px(tp1Price);
+        const x1 = Math.min(xMsl, xTp1), x2 = Math.max(xMsl, xTp1);
+        const midArrow = (xSl + xMsl) / 2;
+        const dirWord = isLong ? "止损上移" : "止损下移";
+        const anchorOf = (x) => (x < pad + 45 ? "start" : x > pad + w - 45 ? "end" : "middle");
+
+        const pts = [
+          { x: xSl, top: "原止损", bot: fmt(initSl, dec), c: "#EF4444" },
+          { x: xMsl, top: "新止损", bot: fmt(movedSl, dec), c: "#38BDF8" },
+          { x: xTp1, top: `TP1(${fmtTrim(tp1R)}R)`, bot: fmt(tp1Price, dec), c: "#10B981" },
+        ];
+
+        svg.innerHTML = `
+          <defs>
+            <marker id="arrBlue" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+              <path d="M0,0 L6,3 L0,6 Z" fill="#38BDF8" />
+            </marker>
+          </defs>
+          <rect x="${pad}" y="${y - 4}" width="${w}" height="8" rx="4" fill="#1E293B" />
+          <rect x="${x1}" y="${y - 4}" width="${Math.max(2, x2 - x1)}" height="8" rx="4" fill="#10B981" />
+          <line x1="${xSl}" y1="${y - 16}" x2="${xMsl}" y2="${y - 16}" stroke="#38BDF8" stroke-width="2" marker-end="url(#arrBlue)" />
+          <text x="${midArrow}" y="${y - 24}" fill="#38BDF8" font-size="11" font-weight="600" text-anchor="middle">${dirWord}</text>
+          ${pts.map((p) => {
+            const a = anchorOf(p.x);
+            return `
+              <circle cx="${p.x}" cy="${y}" r="5.5" fill="#0B1120" stroke="${p.c}" stroke-width="2.5" />
+              <text x="${p.x}" y="${y + 22}" fill="#F1F5F9" font-size="11.5" font-weight="700" font-family="monospace" text-anchor="${a}">${p.bot}</text>
+              <text x="${p.x}" y="${y + 34}" fill="${p.c}" font-size="10" text-anchor="${a}">${p.top}</text>
+            `;
+          }).join("")}
+        `;
+      }
+
+      function drawTrailSvg(entry, effTsl, ext, floorSl, lockedR, isLong, dec) {
+        const svg = $("svgTrail");
+        const pad = 34, w = 460 - pad * 2, y = 38;
+        const vals = [entry, effTsl, ext];
+        if (floorSl !== null) vals.push(floorSl);
+        const lo = Math.min(...vals), hi = Math.max(...vals);
+        const span = hi > lo ? hi - lo : 1;
+        const px = (v) => pad + ((v - lo) / span) * w;
+
+        const xEn = px(entry), xTsl = px(effTsl), xExt = px(ext);
+        const lockC = lockedR >= 0 ? "#10B981" : "#EF4444";
+        const anchorOf = (x) => (x < pad + 45 ? "start" : x > pad + w - 45 ? "end" : "middle");
+
+        const pts = [
+          { x: xEn, top: "入场", bot: fmt(entry, dec), c: "#38BDF8" },
+          { x: xTsl, top: "移动止损", bot: fmt(effTsl, dec), c: "#F59E0B" },
+          { x: xExt, top: isLong ? "最高价" : "最低价", bot: fmt(ext, dec), c: "#10B981" },
+        ].sort((a, b) => a.x - b.x);
+
+        let lastX = -999;
+        const dots = pts.map((p) => {
+          const a = anchorOf(p.x);
+          const dyTop = Math.abs(p.x - lastX) > 62 ? -14 : -25;
+          lastX = p.x;
+          return `
+            <circle cx="${p.x}" cy="${y}" r="5.5" fill="#0B1120" stroke="${p.c}" stroke-width="2.5" />
+            <text x="${p.x}" y="${y + dyTop}" fill="${p.c}" font-size="11" font-weight="600" text-anchor="${a}">${p.top}</text>
+            <text x="${p.x}" y="${y + 22}" fill="#F1F5F9" font-size="11.5" font-weight="700" font-family="monospace" text-anchor="${a}">${p.bot}</text>
+          `;
+        }).join("");
+
+        svg.innerHTML = `
+          <rect x="${pad}" y="${y - 4}" width="${w}" height="8" rx="4" fill="#1E293B" />
+          <rect x="${Math.min(xEn, xTsl)}" y="${y - 4}" width="${Math.abs(xTsl - xEn)}" height="8" rx="4" fill="${lockC}" />
+          <rect x="${Math.min(xTsl, xExt)}" y="${y - 4}" width="${Math.abs(xExt - xTsl)}" height="8" rx="4" fill="#F59E0B" />
+          ${dots}
+        `;
+      }
+
+      function clearAll() {
+        ["valSl", "valTp", "valTp1", "valMsl", "valTsl", "valTslLock", "posRisk", "posQty", "posVal", "posProfit"].forEach(
+          (id) => ($(id).textContent = "--")
+        );
+        $("initTableBody").innerHTML = "";
+        $("trailTableBody").innerHTML = "";
+        $("svgInit").innerHTML = "";
+        $("svgTp1").innerHTML = "";
+        $("svgTrail").innerHTML = "";
+      }
+
+      // Bindings
+      els.btnLong.addEventListener("click", () => switchDirection("long"));
+      els.btnShort.addEventListener("click", () => switchDirection("short"));
+
+      function switchDirection(dir) {
+        if (state.direction !== dir && state.lastResult) {
+          const en = num(els.inEntry.value), ex = num(els.inTrailExt.value);
+          if (en > 0 && ex > 0 && ((dir === "short" && ex > en) || (dir === "long" && ex < en))) {
+            const mir = en - (ex - en);
+            if (mir > 0) els.inTrailExt.value = fmtRaw(mir, state.lastDec);
+          }
+        }
+        state.direction = dir;
+        syncUiModes();
+        recalculate();
+      }
+
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.activeTab = btn.dataset.tab;
+          document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
+          document.querySelectorAll(".tab-pane").forEach((p) => p.classList.toggle("active", p.id === `pane-${state.activeTab}`));
+        });
+      });
+
+      function bindPills(containerId, inputEl) {
+        document.querySelectorAll(`#${containerId} .pill`).forEach((b) => {
+          b.addEventListener("click", () => {
+            inputEl.value = b.dataset.v;
+            recalculate();
+          });
+        });
+      }
+      bindPills("multPills", els.inMult);
+      bindPills("rPills", els.inR);
+      bindPills("tp1RPills", els.inTp1R);
+      bindPills("lockRPills", els.inLockR);
+      bindPills("partialPills", els.inPartialPct);
+      bindPills("trailMultPills", els.inTrailMult);
+      bindPills("trailPctPills", els.inTrailPct);
+
+      document.querySelectorAll("#precPills .pill").forEach((b) => {
+        b.addEventListener("click", () => {
+          state.precision = b.dataset.v;
+          recalculate();
+        });
+      });
+
+      document.querySelectorAll("#extQuickPills .pill").forEach((b) => {
+        b.addEventListener("click", () => {
+          if (!state.lastResult) return;
+          const r = parseFloat(b.dataset.r);
+          const { entry, riskDist } = state.lastResult;
+          const v = state.direction === "long" ? entry + riskDist * r : entry - riskDist * r;
+          if (v > 0) {
+            els.inTrailExt.value = fmtRaw(v, state.lastDec);
+            recalculate();
+            showToast(`已填入 ${r}R 对应极值价`);
+          }
+        });
+      });
+
+      $("btnPosToggle").addEventListener("click", () => {
+        state.posOpen = !state.posOpen;
+        $("posBody").classList.toggle("open", state.posOpen);
+        $("btnPosToggle").firstElementChild.textContent = (state.posOpen ? "▾ " : "▸ ") + "仓位与风险金额计算";
+        $("posToggleHint").textContent = state.posOpen ? "点击收起" : "点击展开";
+      });
+
+      $("btnRiskFixed").addEventListener("click", () => { state.riskMode = "fixed"; syncUiModes(); recalculate(); });
+      $("btnRiskPct").addEventListener("click", () => { state.riskMode = "percent"; syncUiModes(); recalculate(); });
+
+      $("btnTModeAtr").addEventListener("click", () => { state.trailMode = "atr"; syncUiModes(); recalculate(); });
+      $("btnTModePct").addEventListener("click", () => { state.trailMode = "pct"; syncUiModes(); recalculate(); });
+
+      els.chkSyncAtr.addEventListener("change", () => {
+        state.syncAtr = els.chkSyncAtr.checked;
+        syncUiModes();
+        recalculate();
+      });
+
+      document.querySelectorAll("#ratchetSeg .seg-btn").forEach((b) => {
+        b.addEventListener("click", () => {
+          state.ratchetBase = b.dataset.k;
+          recalculate();
+        });
+      });
+
+      $("btnSyncTp1ToTrail").addEventListener("click", () => {
+        state.ratchetBase = "tp1_sl";
+        if (state.lastTp1) {
+          const curExt = num(els.inTrailExt.value);
+          const tp1P = state.lastTp1.tp1Price;
+          const needUpdate = !Number.isFinite(curExt) || (state.direction === "long" ? curExt < tp1P : curExt > tp1P);
+          if (needUpdate) els.inTrailExt.value = fmtRaw(tp1P, state.lastDec);
+        }
+        recalculate();
+        document.querySelector('.tab-btn[data-tab="trail"]').click();
+        showToast("✓ 已将 TP1 新止损设为移动止损底线");
+      });
+
+      [
+        els.inEntry, els.inAtr, els.inMult, els.inR, els.inFixedRisk, els.inAccount,
+        els.inRiskPct, els.inTp1R, els.inLockR, els.inPartialPct, els.inTrailExt,
+        els.inTrailMult, els.inTrailAtr, els.inTrailPct
+      ].forEach((el) => el.addEventListener("input", recalculate));
+
+      // Copy bindings
+      $("cardSl").addEventListener("click", () => state.lastResult && copyText(fmtRaw(state.lastResult.sl, state.lastDec), "初始止损价"));
+      $("cardTp").addEventListener("click", () => state.lastResult && copyText(fmtRaw(state.lastResult.tp, state.lastDec), "目标止盈价"));
+      $("cardTp1").addEventListener("click", () => state.lastTp1 && copyText(fmtRaw(state.lastTp1.tp1Price, state.lastDec), "首次止盈价"));
+      $("cardMsl").addEventListener("click", () => state.lastTp1 && copyText(fmtRaw(state.lastTp1.movedSl, state.lastDec), "新止损价"));
+      $("cardTsl").addEventListener("click", () => state.lastTrail && copyText(fmtRaw(state.lastTrail.effTsl, state.lastDec), "移动止损价"));
+      $("posQty").addEventListener("click", () => copyText($("posQty").textContent.replace(/,/g, ""), "开仓数量"));
+
+      $("btnCopyPlan").addEventListener("click", () => {
+        if (!state.lastResult) return;
+        const r = state.lastResult, dec = state.lastDec;
+        const isLong = r.direction === "long";
+        const lines = [
+          `【ATR 交易计划 · ${isLong ? "做多" : "做空"}】`,
+          `入场价: ${fmtRaw(r.entry, dec)} | ATR: ${r.atr} (${r.mult}x)`,
+          `初始止损: ${fmtRaw(r.sl, dec)} (${r.slPct >= 0 ? "+" : ""}${r.slPct.toFixed(2)}%)`,
+          `目标止盈(${fmtTrim(r.targetR)}R): ${fmtRaw(r.tp, dec)} (${r.tpPct >= 0 ? "+" : ""}${r.tpPct.toFixed(2)}%)`,
+        ];
+        if (state.lastTp1) {
+          const t = state.lastTp1;
+          lines.push(`首次止盈(${fmtTrim(t.tp1R)}R): ${fmtRaw(t.tp1Price, dec)} (平${fmtTrim(t.partialPct)}%) → 止损${isLong ? "上移" : "下移"}至 ${fmtRaw(t.movedSl, dec)}`);
+        }
+        if (state.lastTrail) {
+          const tr = state.lastTrail;
+          lines.push(`移动止损(${isLong ? "高" : "低"} ${fmtRaw(tr.ext, dec)}): ${fmtRaw(tr.effTsl, dec)} (锁 ${tr.lockedR >= 0 ? "+" : ""}${tr.lockedR.toFixed(2)}R)`);
+        }
+        copyText(lines.join("\n"), "完整方案");
+      });
+
+      $("btnReset").addEventListener("click", () => {
+        state.direction = "long";
+        state.precision = "auto";
+        state.riskMode = "fixed";
+        state.trailMode = "atr";
+        state.syncAtr = true;
+        state.ratchetBase = "init_sl";
+        els.inEntry.value = "100.00";
+        els.inAtr.value = "2.50";
+        els.inMult.value = "1.5";
+        els.inR.value = "2";
+        els.inFixedRisk.value = "500";
+        els.inAccount.value = "50000";
+        els.inRiskPct.value = "1.0";
+        els.inTp1R.value = "1";
+        els.inLockR.value = "0";
+        els.inPartialPct.value = "50";
+        els.inTrailExt.value = "110.00";
+        els.inTrailMult.value = "2";
+        els.inTrailAtr.value = "2.50";
+        els.inTrailPct.value = "3";
+        try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+        syncUiModes();
+        recalculate();
+        showToast("已重置默认参数");
+      });
+
+      loadState();
+      syncUiModes();
+      recalculate();
+    })();
+  </script>
+</body>
+</html>
